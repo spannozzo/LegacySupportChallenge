@@ -48,13 +48,9 @@ public class LegacySupportChallenge {
 
     public static List<Transaction> getValidTransactions(List<Transaction> transactions) {
         //TODO: refactor this code using java 8
-        List<Transaction> result = new ArrayList<>();
-        for (Transaction t : transactions) {
-            if (t.valid && t.amount > 0) {
-                result.add(t);
-            }
-        }
-        return result;
+        return transactions.stream()
+                .filter(t -> t.valid && t.amount > 0)
+                .collect(java.util.stream.Collectors.toList());
     }
 
     // 3. Performance Challenge: Optimize batch processing with concurrency
@@ -84,6 +80,7 @@ public class LegacySupportChallenge {
 
     public static void processDatasetParallel(List<MyCustomData> dataset) {
         //TODO: implement this method executing compute(MyCustomData value)
+        dataset.parallelStream().forEach(LegacySupportChallenge::compute);
     }
 
     public static void compute(MyCustomData value) {
@@ -130,6 +127,27 @@ class Order {
 
     public String getStatus() {
         return status;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Order order = (Order) o;
+        return id == order.id && Objects.equals(status, order.status);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, status);
+    }
+
+    @Override
+    public String toString() {
+        return "Order{" +
+                "id=" + id +
+                ", status='" + status + '\'' +
+                '}';
     }
 }
 

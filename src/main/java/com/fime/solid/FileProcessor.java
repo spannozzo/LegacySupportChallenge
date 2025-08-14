@@ -1,44 +1,72 @@
 package com.fime.solid;
 
-/**
- * This class processes a file by reading, transforming, and saving its content.
- * 
- * ❌ Currently the desing is not following SOLID principles.
- * ✅ Consider applying design principles to improve maintainability and flexibility.
- */
+// Interfaces to enforce clean architecture
+interface FileReader {
+    String readFile(String filePath);
+}
+
+interface DataProcessor {
+    String processData(String content);
+}
+
+interface DataStorage {
+    void saveData(String data);
+}
+
+// Concrete implementation for reading files
+class LocalFileReader implements FileReader {
+    @Override
+    public String readFile(String filePath) {
+        // Simulating file reading
+        return "File content from " + filePath;
+    }
+}
+
+// Different ways to process data
+class UppercaseProcessor implements DataProcessor {
+    @Override
+    public String processData(String content) {
+        return content.toUpperCase();
+    }
+}
+
+class ReverseTextProcessor implements DataProcessor {
+    @Override
+    public String processData(String content) {
+        return new StringBuilder(content).reverse().toString();
+    }
+}
+
+// Concrete implementation for saving data
+class DatabaseStorage implements DataStorage {
+    @Override
+    public void saveData(String data) {
+        System.out.println("Saving to database: " + data);
+    }
+}
+
+class CloudStorage implements DataStorage {
+    @Override
+    public void saveData(String data) {
+        System.out.println("Saving to cloud storage: " + data);
+    }
+}
+
+// High-level class that depends on abstractions (DIP applied)
 public class FileProcessor {
+    private final FileReader fileReader;
+    private final DataProcessor dataProcessor;
+    private final DataStorage dataStorage;
 
-    /**
-     * Processes the file from input to storage.
-     * TODO: How can we reduce coupling between different steps?
-     */
+    public FileProcessor(FileReader fileReader, DataProcessor dataProcessor, DataStorage dataStorage) {
+        this.fileReader = fileReader;
+        this.dataProcessor = dataProcessor;
+        this.dataStorage = dataStorage;
+    }
+
     public void processFile(String filePath) {
-        String content = readFile(filePath);
-        String processedData = processData(content);
-        saveToDatabase(processedData);
-    }
-
-    /**
-     * Reads file content.
-     * TODO: Can this be abstracted for different file sources?
-     */
-    private String readFile(String filePath) {
-        return "File content"; // Simulating file read operation
-    }
-
-    /**
-     * Processes the content of the file.
-     * TODO: How can we allow different types of data transformations?
-     */
-    private String processData(String content) {
-        return content.toUpperCase(); // Simulating transformation logic
-    }
-
-    /**
-     * Saves the processed data to the database.
-     * TODO: What if we want to save to a different storage type?
-     */
-    private void saveToDatabase(String data) {
-        System.out.println("Saving: " + data);
+        String content = fileReader.readFile(filePath);
+        String processedData = dataProcessor.processData(content);
+        dataStorage.saveData(processedData);
     }
 }
