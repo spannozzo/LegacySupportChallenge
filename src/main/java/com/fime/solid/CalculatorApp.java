@@ -1,8 +1,10 @@
 package com.fime.solid;
 
 import javax.swing.*;
-import java.awt.event.ActionEvent;
+import java.awt.*;
 import java.awt.event.ActionListener;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * This class follows the MVC pattern for a Swing-based calculator.
@@ -13,143 +15,113 @@ import java.awt.event.ActionListener;
  */
 public class CalculatorApp {
 
-    // Model (Handles Business Logic)
-    static class CalculatorModel {
-        /**
-         * Performs calculations based on the operation type.
-         *
-         * TODO: - Should we use an enum or a Strategy Pattern for more flexibility?
-         */
-        public int calculate(int num1, int num2, String operation) {
-            switch (operation) {
-                case "ADD":
-                    return num1 + num2;
-                case "SUBTRACT":
-                    return num1 - num2;
-                default:
-                    throw new IllegalArgumentException("Invalid operation");
-            }
+    // --- Model: Strategy Pattern ---
+    interface Operation {
+        int perform(int num1, int num2);
+    }
+
+    static class AddOperation implements Operation {
+        @Override
+        public int perform(int num1, int num2) {
+            return num1 + num2;
         }
     }
 
-    // View (Handles UI)
-    static class CalculatorView extends JFrame {
-        private JTextField input1, input2, result;
-        private JButton addButton, subtractButton;
+    static class SubtractOperation implements Operation {
+        @Override
+        public int perform(int num1, int num2) {
+            return num1 - num2;
+        }
+    }
 
-        /**
-         * Initializes the UI components.
-         */
+    static class CalculatorModel {
+        public int calculate(int num1, int num2, Operation operation) {
+            return operation.perform(num1, num2);
+        }
+    }
+
+    // --- View: GridLayout ---
+    static class CalculatorView extends JFrame {
+        private final JTextField input1 = new JTextField();
+        private final JTextField input2 = new JTextField();
+        private final JTextField result = new JTextField();
+        private final Map<String, JButton> buttons = new HashMap<>();
+
         public CalculatorView() {
             setTitle("Calculator");
             setSize(300, 250);
             setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            setLayout(null);
+            setLayout(new GridLayout(4, 2, 5, 5)); // 4 rows, 2 cols
             initializeComponents();
         }
 
-        /**
-         * Sets up the UI components.
-         *
-         * TODO: - Would a GridLayout be better than absolute positioning?
-         */
         private void initializeComponents() {
-            input1 = new JTextField();
-            input1.setBounds(50, 20, 80, 30);
+            add(new JLabel("Input 1:"));
             add(input1);
-
-            input2 = new JTextField();
-            input2.setBounds(150, 20, 80, 30);
+            add(new JLabel("Input 2:"));
             add(input2);
 
-            addButton = new JButton("Add");
-            addButton.setBounds(50, 60, 80, 30);
-            add(addButton);
+            addButton("Add", "ADD");
+            addButton("Subtract", "SUBTRACT");
 
-            subtractButton = new JButton("Subtract");
-            subtractButton.setBounds(150, 60, 80, 30);
-            add(subtractButton);
-
-            result = new JTextField();
-            result.setBounds(50, 110, 180, 30);
+            add(new JLabel("Result:"));
             result.setEditable(false);
             add(result);
         }
 
-        /**
-         * Returns the first input value.
-         */
+        private void addButton(String text, String command) {
+            JButton button = new JButton(text);
+            button.setActionCommand(command);
+            buttons.put(command, button);
+            add(button);
+        }
+
         public String getInput1() {
             return input1.getText();
         }
 
-        /**
-         * Returns the second input value.
-         */
         public String getInput2() {
             return input2.getText();
         }
 
-        /**
-         * Displays the result in the UI.
-         */
         public void setResult(String value) {
             result.setText(value);
         }
 
-        /**
-         * Adds an event listener for the addition button.
-         */
-        public void addAdditionListener(ActionListener listener) {
-            addButton.addActionListener(listener);
-        }
-
-        /**
-         * Adds an event listener for the subtraction button.
-         */
-        public void addSubtractionListener(ActionListener listener) {
-            subtractButton.addActionListener(listener);
+        public void addOperationListener(ActionListener listener) {
+            for (JButton button : buttons.values()) {
+                button.addActionListener(listener);
+            }
         }
     }
 
-    // Controller (Manages Interaction Between Model and View)
+    // --- Controller: Generalized Logic ---
     static class CalculatorController {
         private final CalculatorView view;
         private final CalculatorModel model;
+        private final Map<String, Operation> operations = new HashMap<>();
 
         public CalculatorController(CalculatorView view, CalculatorModel model) {
             this.view = view;
             this.model = model;
+            initializeOperations();
             attachListeners();
         }
 
-        /**
-         * Attaches event listeners for each operation.
-         *
-         * TODO: - Should we generalize this using a single method for event handling?
-         */
-        private void attachListeners() {
-            view.addAdditionListener(new ActionListener() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    performCalculation("ADD");
-                }
-            });
+        private void initializeOperations() {
+            operations.put("ADD", new AddOperation());
+            operations.put("SUBTRACT", new SubtractOperation());
+        }
 
-            view.addSubtractionListener(new ActionListener() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    performCalculation("SUBTRACT");
-                }
+        private void attachListeners() {
+            view.addOperationListener(e -> {
+                String operationKey = e.getActionCommand();
+                performCalculation(operations.get(operationKey));
             });
         }
 
-        /**
-         * Performs the selected calculation and updates the UI.
-         *
-         * TODO: - Can we make this dynamic to support more operations without modifying this method?
-         */
-        private void performCalculation(String operation) {
+        private void performCalculation(Operation operation) {
+            if (operation == null) return;
             try {
                 int num1 = Integer.parseInt(view.getInput1());
                 int num2 = Integer.parseInt(view.getInput2());
@@ -161,7 +133,7 @@ public class CalculatorApp {
         }
     }
 
-    // Main Application Entry Point
+    // --- Main Application Entry Point ---
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             CalculatorView view = new CalculatorView();
